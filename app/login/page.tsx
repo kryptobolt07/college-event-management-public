@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 export default function LoginPage() {
     const [isSignUp, setIsSignUp] = useState(false);
@@ -30,9 +31,18 @@ export default function LoginPage() {
             if (error) throw error;
 
             if (data.user) {
-                setMessage('Sign in successful! Redirecting...');
+                const { data: adminData, error: adminError } = await supabase
+                    .from('admin_db')
+                    .select('admin_id')
+                    .eq('admin_gmail', data.user.email)
+                    .single();
+
+                const redirectPath = (adminData && !adminError) ? '/admin' : '/student';
+                const userType = (adminData && !adminError) ? 'admin' : 'student';
+
+                setMessage(`Welcome back! Redirecting to ${userType} dashboard...`);
                 setTimeout(() => {
-                    router.push('/student');
+                    router.push(redirectPath);
                     router.refresh();
                 }, 1000);
             }
@@ -71,124 +81,127 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-purple-900 to-pink-900 relative overflow-hidden flex items-center justify-center">
-            {/* Animated background elements */}
-            <div className="absolute inset-0 overflow-hidden">
-                <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
-                <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000"></div>
-                <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-indigo-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
+        <div className="min-h-screen bg-[#F8F9FA] dark:bg-[#0F172A] selection:bg-orange-200 transition-colors duration-300 relative overflow-hidden flex items-center justify-center font-sans">
+            {/* Background elements */}
+            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-orange-200/20 dark:bg-orange-900/10 rounded-full blur-3xl animate-blob" />
+                <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-200/20 dark:bg-purple-900/10 rounded-full blur-3xl animate-blob animation-delay-2000" />
             </div>
 
-            {/* Login Card */}
-            <div className="relative z-10 w-full max-w-md mx-4">
-                <div className="bg-white/10 backdrop-blur-lg rounded-3xl border border-white/20 p-8 shadow-2xl">
-                    {/* Logo */}
-                    <div className="flex justify-center mb-8">
-                        <div className="w-16 h-16 bg-gradient-to-br from-pink-500 to-purple-600 rounded-2xl flex items-center justify-center">
-                            <span className="text-white font-bold text-2xl">CE</span>
-                        </div>
+            {/* Top Navigation */}
+            <div className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-50">
+                <Link href="/" className="flex items-center gap-2 group">
+                    <div className="w-10 h-10 bg-[#FF8C42] rounded-full flex items-center justify-center shadow-lg shadow-orange-500/20 group-hover:scale-105 transition-transform">
+                        <span className="text-white font-bold text-xl lowercase">c</span>
                     </div>
+                </Link>
+                <ThemeToggle />
+            </div>
 
+            {/* Login Container */}
+            <div className="relative z-10 w-full max-w-lg mx-4">
+                <div className="bg-white dark:bg-slate-900 rounded-[40px] shadow-2xl shadow-orange-100/20 dark:shadow-none border border-gray-100 dark:border-slate-800 p-10 md:p-16">
                     {/* Header */}
-                    <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold text-white mb-2">
-                            {isSignUp ? 'Create Account' : 'Welcome Back'}
+                    <div className="mb-10">
+                        <h1 className="text-4xl font-black text-[#1A1A1A] dark:text-white tracking-tighter mb-4">
+                            {isSignUp ? 'Join Rubrix.' : 'Welcome back.'}
                         </h1>
-                        <p className="text-white/70">
-                            {isSignUp ? 'Sign up to get started' : 'Sign in to access your dashboard'}
+                        <p className="text-gray-500 dark:text-slate-400 font-medium">
+                            {isSignUp ? 'Start managing your events in a fun and rewarding way.' : 'Log in to your account and get started managing your task.'}
                         </p>
                     </div>
 
-                    {/* Error Message */}
+                    {/* Feedback Messages */}
                     {error && (
-                        <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 rounded-xl">
-                            <p className="text-red-200 text-sm text-center">{error}</p>
+                        <div className="mb-8 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 rounded-2xl flex items-center gap-3">
+                            <div className="w-2 h-2 rounded-full bg-red-500" />
+                            <p className="text-red-700 dark:text-red-300 text-sm font-semibold">{error}</p>
                         </div>
                     )}
-
-                    {/* Success Message */}
                     {message && (
-                        <div className="mb-6 p-4 bg-green-500/20 border border-green-500/50 rounded-xl">
-                            <p className="text-green-200 text-sm text-center">{message}</p>
+                        <div className="mb-8 p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-100 dark:border-orange-900/30 rounded-2xl flex items-center gap-3">
+                            <div className="w-2 h-2 rounded-full bg-orange-500" />
+                            <p className="text-orange-700 dark:text-orange-300 text-sm font-semibold">{message}</p>
                         </div>
                     )}
 
-                    {/* Email/Password Form */}
-                    <form onSubmit={isSignUp ? handleEmailSignUp : handleEmailSignIn} className="space-y-4">
-                        <div>
-                            <label className="block text-white/80 text-sm font-medium mb-2">Email</label>
+                    {/* Form */}
+                    <form onSubmit={isSignUp ? handleEmailSignUp : handleEmailSignIn} className="space-y-6">
+                        <div className="space-y-2">
+                            <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-widest ml-1">Email Address</label>
                             <input
                                 type="email"
                                 required
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                placeholder="your.email@example.com"
+                                className="w-full px-6 py-4 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500/50 transition-all font-medium"
+                                placeholder="name@company.com"
                             />
                         </div>
 
-                        <div>
-                            <label className="block text-white/80 text-sm font-medium mb-2">Password</label>
+                        <div className="space-y-2">
+                            <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-widest ml-1">Password</label>
                             <input
                                 type="password"
                                 required
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                className="w-full px-6 py-4 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500/50 transition-all font-medium"
                                 placeholder="••••••••"
-                                minLength={6}
                             />
-                            {isSignUp && (
-                                <p className="text-white/50 text-xs mt-1">Minimum 6 characters</p>
-                            )}
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full py-3 bg-gradient-to-r from-pink-500 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg hover:shadow-purple-500/50 transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                            className="w-full py-5 bg-[#FF8C42] text-white text-lg font-bold rounded-[22px] shadow-xl shadow-orange-500/30 hover:bg-[#E66B35] transition-all hover:-translate-y-1 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-3"
                         >
-                            {loading ? (
-                                <div className="flex items-center justify-center gap-2">
-                                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                    <span>{isSignUp ? 'Creating Account...' : 'Signing In...'}</span>
-                                </div>
-                            ) : (
-                                <span>{isSignUp ? 'Sign Up' : 'Sign In'}</span>
-                            )}
+                            {loading && <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
+                            <span>{isSignUp ? 'Create Account' : 'Sign In'}</span>
                         </button>
                     </form>
 
-                    {/* Toggle Sign Up/Sign In */}
-                    <div className="mt-6 text-center">
-                        <button
-                            onClick={() => {
-                                setIsSignUp(!isSignUp);
-                                setError(null);
-                                setMessage(null);
-                            }}
-                            className="text-pink-400 hover:text-pink-300 font-semibold transition-colors"
-                        >
-                            {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
-                        </button>
-                    </div>
-
-                    {/* Back to Home */}
+                    {/* Toggle */}
                     <div className="mt-8 text-center">
-                        <Link
-                            href="/"
-                            className="text-white/60 hover:text-white transition-colors text-sm"
-                        >
-                            ← Back to Home
-                        </Link>
+                        <p className="text-gray-500 dark:text-slate-500 font-medium">
+                            {isSignUp ? 'Already have an account?' : "Don't have an account?"}
+                            <button
+                                onClick={() => {
+                                    setIsSignUp(!isSignUp);
+                                    setError(null);
+                                    setMessage(null);
+                                }}
+                                className="ml-2 text-[#FF8C42] font-bold hover:underline"
+                            >
+                                {isSignUp ? 'Sign In' : 'Sign Up'}
+                            </button>
+                        </p>
                     </div>
                 </div>
 
-                {/* Info Text */}
-                <p className="text-center text-white/50 text-sm mt-6">
-                    By signing in, you agree to our Terms of Service and Privacy Policy
-                </p>
+                {/* Footer Link */}
+                <div className="mt-10 text-center">
+                    <Link href="/" className="text-gray-400 hover:text-[#FF8C42] font-semibold flex items-center justify-center gap-2 transition-colors">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10 19l-7-7m0 0l7-7m-7 7h18" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></svg>
+                        Back to landing
+                    </Link>
+                </div>
             </div>
+
+            <style jsx global>{`
+                @keyframes blob {
+                    0% { transform: translate(0px, 0px) scale(1); }
+                    33% { transform: translate(30px, -50px) scale(1.1); }
+                    66% { transform: translate(-20px, 20px) scale(0.9); }
+                    100% { transform: translate(0px, 0px) scale(1); }
+                }
+                .animate-blob {
+                    animation: blob 7s infinite;
+                }
+                .animation-delay-2000 {
+                    animation-delay: 2s;
+                }
+            `}</style>
         </div>
     );
 }

@@ -29,17 +29,36 @@ export async function middleware(req: NextRequest) {
         data: { session },
     } = await supabase.auth.getSession();
 
-    // Protected routes that require authentication
-    const protectedRoutes = ['/student', '/admin', '/calendar'];
-    const isProtectedRoute = protectedRoutes.some(route =>
-        req.nextUrl.pathname.startsWith(route)
-    );
+    // Check if accessing admin routes
+    const isAdminRoute = req.nextUrl.pathname.startsWith('/admin');
 
-    // Redirect to login if accessing protected route without session
-    if (isProtectedRoute && !session) {
+    // Check if accessing student routes
+    const isStudentRoute = req.nextUrl.pathname.startsWith('/student');
+
+    // Check if accessing calendar
+    const isCalendarRoute = req.nextUrl.pathname.startsWith('/calendar');
+
+    // Redirect to login if no session for any protected route
+    if ((isAdminRoute || isStudentRoute || isCalendarRoute) && !session) {
         const redirectUrl = req.nextUrl.clone();
         redirectUrl.pathname = '/login';
         return NextResponse.redirect(redirectUrl);
+    }
+
+    // If user has session and trying to access admin routes, verify admin role
+    if (isAdminRoute && session) {
+        const { data: adminData, error } = await supabase
+            .from('admin_db')
+            .select('admin_id')
+            .eq('admin_gmail', session.user.email)
+            .single();
+
+        // If not an admin, redirect to student dashboard
+        if (error || !adminData) {
+            const redirectUrl = req.nextUrl.clone();
+            redirectUrl.pathname = '/student';
+            return NextResponse.redirect(redirectUrl);
+        }
     }
 
     return supabaseResponse;
@@ -48,3 +67,4 @@ export async function middleware(req: NextRequest) {
 export const config = {
     matcher: ['/student/:path*', '/admin/:path*', '/calendar/:path*'],
 };
+
